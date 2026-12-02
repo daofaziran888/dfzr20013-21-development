@@ -17,6 +17,8 @@ from app.services.photo_video import PhotoVideoService
 from app.services.entertainment import EntertainmentService
 from app.services.transport import TransportService
 from app.services.emergency import EmergencyService
+from app.services.rain_material import RainMaterialService
+from app.services.material_requisition import MaterialRequisitionService
 from app.services.rehearsal_schedule import RehearsalScheduleService
 from app.services.contract import ContractService
 from app.services.post_wedding import PostWeddingService
@@ -37,6 +39,8 @@ SERVICES: dict[str, BaseModuleService] = {
     "entertainment": EntertainmentService(),
     "transport": TransportService(),
     "emergency": EmergencyService(),
+    "rain_material": RainMaterialService(),
+    "material_requisition": MaterialRequisitionService(),
     "rehearsal_schedule": RehearsalScheduleService(),
     "contract": ContractService(),
     "post_wedding": PostWeddingService(),

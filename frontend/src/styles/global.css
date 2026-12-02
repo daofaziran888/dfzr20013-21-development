@@ -251,3 +251,25 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 应急预案 -> 可兑现领用检索入口与嵌套单元格 */
+.extra-entry {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #dce9cc;
+  color: #163e32;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.extra-entry:hover { background: #c8dbb0; }
+.cell-json {
+  display: inline-block;
+  max-width: 320px;
+  white-space: pre-line;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.5;
+}

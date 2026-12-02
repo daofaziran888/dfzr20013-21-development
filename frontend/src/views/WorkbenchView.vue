@@ -4,6 +4,9 @@
       <div>
         <h2>{{ meta.name }}</h2>
         <p class="page-desc">{{ meta.desc }}</p>
+        <RouterLink v-if="meta.extraEntry" class="extra-entry" :to="meta.extraEntry.path" data-testid="extra-entry">
+          {{ meta.extraEntry.label }} →
+        </RouterLink>
       </div>
       <div class="page-actions">
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
@@ -47,7 +50,10 @@
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
-          <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-for="column in meta.fields" :key="column">
+            <span v-if="['object'].includes(typeof row[column])" class="cell-json">{{ formatCell(row[column]) }}</span>
+            <template v-else>{{ row[column] ?? '—' }}</template>
+          </td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
@@ -133,6 +139,25 @@ const statusSummary = computed(() =>
 function resetFilters() {
   filters.value = {}
   void reload()
+}
+
+function formatCell(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (item && typeof item === 'object') {
+          return Object.entries(item as Record<string, unknown>)
+            .map(([key, val]) => `${key}:${String(val)}`)
+            .join(' / ')
+        }
+        return String(item)
+      })
+      .join('；')
+  }
+  if (value && typeof value === 'object') {
+    return JSON.stringify(value)
+  }
+  return String(value ?? '')
 }
 
 async function exportRows() {

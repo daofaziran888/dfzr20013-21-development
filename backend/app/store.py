@@ -26,22 +26,35 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+            # 旧版本数据库可能没有后来新增的业务模块，按种子数据补齐空模块行。
+            known = {name for (name,) in db.execute("SELECT name FROM modules")}
+            db.executemany(
+                "INSERT OR IGNORE INTO modules VALUES (?,?)",
+                [
+                    (name, json.dumps(rows, ensure_ascii=False))
+                    for name, rows in SEED_ROWS.items()
+                    if name not in known
+                ],
+            )
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager
-    def edit(self, module):
+    def edit(self, *modules: str):
+        """打开写事务；一次可同时锁定多个模块，跨模块的领用确认在同一快照内完成。"""
+        targets = modules or (None,)
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            snapshot = {module: self.read(db, module) for module in targets}
+            token = self.active.set((db, targets, snapshot))
             try:
                 yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                for module in targets:
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(snapshot[module], ensure_ascii=False), module),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +71,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, targets, snapshot = active
+            if module in snapshot:
+                return snapshot[module]
+            return self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 
